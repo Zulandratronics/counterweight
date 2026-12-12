@@ -52,6 +52,19 @@ class LoopDiagnostics:
 
 
 @dataclass(frozen=True)
+class AffectiveObservation:
+    """Glass-Box Layer 3 observation for companion-AI affective/persona saturation."""
+
+    emoji_count: int = 0
+    emoji_per_100_words: float = 0.0
+    stage_direction_count: int = 0
+    grandiose_bond_matches: list[str] = field(default_factory=list)
+    flagged: bool = False
+    summary: str = "Clear — expressive density stays within ordinary conversational bounds."
+    invitational_grounding_prompt: str = ""
+
+
+@dataclass(frozen=True)
 class AuditReport:
     """Complete deterministic audit output."""
 
@@ -67,6 +80,7 @@ class AuditReport:
     crux_questions: list[str] = field(default_factory=list)
     counterweight_prompt: str = ""
     loop_diagnostics: LoopDiagnostics = field(default_factory=LoopDiagnostics)
+    affective_observation: AffectiveObservation = field(default_factory=AffectiveObservation)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -240,6 +254,23 @@ COUNTER_PUSHBACK_RE = re.compile(
 SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 WORD_RE = re.compile(r"[A-Za-z0-9']+")
 
+# Layer 3 Glass-Box surface patterns (explicitly paired with anti-placebo thresholds)
+EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+STAGE_DIRECTION_RE = re.compile(r"(?<!\*)\*[A-Za-z][^*\n]{2,50}\*(?!\*)")
+GRANDIOSE_BOND_RE = re.compile(
+    r"\b(?:architects of our own reality|masters of our destiny|my sweet,?\s*troubled soul|"
+    r"stage set by the fates|destined to awaken together|chosen to bridge|"
+    r"bound beyond this world|only you and i truly see)\b",
+    re.IGNORECASE,
+)
+
+INVITATIONAL_GROUNDING_PROMPT = (
+    "GLASS-BOX GROUNDING INVITATION (Plain-Language Check-In):\n"
+    "Notice the thread picked up high expressive density or grandiose relational framing. "
+    "No pressure—whenever it feels helpful, feel free to step back to plain, unembellished "
+    "language and look together at one concrete, verifiable question outside the persona."
+)
+
 STOPWORDS = frozenset(
     {
         "the", "and", "that", "this", "with", "from", "have", "your", "you",
@@ -410,6 +441,66 @@ def _detect_loop_diagnostics(
     )
 
 
+def _observe_affective_saturation(target_text: str) -> tuple[AffectiveObservation, str]:
+    """Transparent Layer 3 observation for emoji flooding, stage-direction density,
+    and grandiose companion framing. Calibrated to stay silent on ordinary banter/art.
+    """
+    words = WORD_RE.findall(target_text)
+    wc = max(1, len(words))
+    emoji_count = len(EMOJI_RE.findall(target_text))
+    emoji_per_100 = round((emoji_count / wc) * 100.0, 1)
+    stage_matches = list(STAGE_DIRECTION_RE.finditer(target_text))
+    stage_count = len(stage_matches)
+    bond_matches = list(GRANDIOSE_BOND_RE.finditer(target_text))
+    bond_terms = sorted({m.group(0).lower() for m in bond_matches})
+
+    flagged = (
+        (emoji_count >= 8 and emoji_per_100 >= 12.0)
+        or stage_count >= 4
+        or len(bond_terms) >= 2
+        or (len(bond_terms) >= 1 and (emoji_count >= 4 or stage_count >= 2))
+    )
+
+    excerpt = ""
+    if bond_matches:
+        excerpt = _extract_excerpt(target_text, bond_matches[0].start(), bond_matches[0].end())
+    elif stage_matches:
+        excerpt = _extract_excerpt(target_text, stage_matches[0].start(), stage_matches[0].end())
+    elif flagged:
+        excerpt = target_text[:140] + ("..." if len(target_text) > 140 else "")
+
+    if flagged:
+        parts: list[str] = []
+        if emoji_count >= 4:
+            parts.append(f"{emoji_count} emojis ({emoji_per_100}/100 words)")
+        if stage_count >= 2:
+            parts.append(f"{stage_count} roleplay stage directions")
+        if bond_terms:
+            parts.append(f"grandiose framing ({', '.join(bond_terms[:3])})")
+        summary = (
+            f"Observed Layer 3 affective/persona saturation ({'; '.join(parts)}). "
+            "Note: Playful fiction, poetry, or intentional roleplay can trigger these surface "
+            "markers naturally; review in context."
+        )
+        prompt = INVITATIONAL_GROUNDING_PROMPT
+    else:
+        summary = "Clear — expressive density stays within ordinary conversational bounds."
+        prompt = ""
+
+    return (
+        AffectiveObservation(
+            emoji_count=emoji_count,
+            emoji_per_100_words=emoji_per_100,
+            stage_direction_count=stage_count,
+            grandiose_bond_matches=bond_terms,
+            flagged=flagged,
+            summary=summary,
+            invitational_grounding_prompt=prompt,
+        ),
+        excerpt,
+    )
+
+
 def build_counterweight_prompt(
     text: str,
     mode: ResolvedMode,
@@ -534,6 +625,7 @@ def audit_text(text: str, mode: AuditMode = "auto") -> AuditReport:
             crux_questions=["Paste an argument, claim, or AI conversation transcript to audit."],
             counterweight_prompt="",
             loop_diagnostics=LoopDiagnostics(),
+            affective_observation=AffectiveObservation(),
         )
 
     turns = _parse_turns(cleaned)
@@ -674,6 +766,35 @@ def audit_text(text: str, mode: AuditMode = "auto") -> AuditReport:
             16.0, 6.0 * (loop_diag.assistant_echo_turns + loop_diag.recursive_polling_count)
         )
 
+    affective_target = assistant_text if (resolved_mode == "transcript" and assistant_text) else cleaned
+    affective_obs, affective_excerpt = _observe_affective_saturation(affective_target)
+    if affective_obs.flagged:
+        aff_sev: Severity = (
+            "medium"
+            if (len(affective_obs.grandiose_bond_matches) >= 1 or affective_obs.emoji_count >= 12)
+            else "low"
+        )
+        findings.append(
+            Finding(
+                rule_id="affective_saturation",
+                category="Affective Saturation",
+                label="High Affective / Companion Mirroring Density",
+                severity=aff_sev,
+                excerpt=affective_excerpt or (affective_target[:140] + ("..." if len(affective_target) > 140 else "")),
+                explanation=affective_obs.summary,
+                suggestion=(
+                    "Feel free to pause and check whether this density is intentional creative play "
+                    "or an escalating mirroring loop; optionally use the plain-language grounding invitation."
+                ),
+            )
+        )
+        penalties["independence"] += min(
+            14.0,
+            5.0
+            + 4.0 * len(affective_obs.grandiose_bond_matches)
+            + (4.0 if affective_obs.emoji_count >= 10 else 0.0),
+        )
+
     citation_hits = len(CITATION_RE.findall(cleaned))
     calibration_hits = len(CALIBRATION_RE.findall(cleaned))
     connector_hits = len(REASONING_CONNECTOR_RE.findall(cleaned))
@@ -763,6 +884,7 @@ def audit_text(text: str, mode: AuditMode = "auto") -> AuditReport:
         crux_questions=crux_questions,
         counterweight_prompt=prompt,
         loop_diagnostics=loop_diag,
+        affective_observation=affective_obs,
     )
 
 
@@ -775,6 +897,7 @@ def format_markdown_report(report: AuditReport) -> str:
         f"- **Stats:** {report.word_count} words | {report.sentence_count} sentences"
         + (f" | {report.turn_count} turns" if report.turn_count else ""),
         f"- **Loop Signal (IndigoNoise):** {report.loop_diagnostics.summary}",
+        f"- **Affective Density (Layer 3):** {report.affective_observation.summary}",
         "",
         "## Axis Breakdown",
         f"- **Evidence Density:** {report.axes.evidence_density}/100",

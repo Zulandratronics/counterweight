@@ -5,6 +5,7 @@
 - **Live Zero-Install Web App:** [zulandratronics.github.io/counterweight](https://zulandratronics.github.io/counterweight/) *(runs 100% offline in your browser — 0 network requests, 0 API keys required)*
 - **License:** MIT ([LICENSE](./LICENSE))
 - **Companion Toolkit:** [McKenna Coherence Suite](https://zulandratronics.github.io/mckenna-coherence-suite/) ([GitHub](https://github.com/Zulandratronics/mckenna-coherence-suite)) *(LLM control-token boundary degradation scanner, Coherence Corridor telemetry, IndigoNoise $1/f$ masking & offline 45 Hz grounding suite)*
+- **Companion Book:** [*IndigoNoise: Alcheorithmic Psychology, Epistemic Safety, and Calm Human-AI Design*](https://www.amazon.com/dp/B0GZ6TQHWB)
 
 ---
 
@@ -34,10 +35,22 @@ Every score on the 0–100 radar profile is computed deterministically (no hardc
 
 Every audit also generates:
 - **Subtle Loop Signal (`loop_diagnostics`)** reporting `recursive_polling_count`, `assistant_echo_turns`, and `pruned_assistant_turns` with exact Python ↔ JavaScript parity.
+- **Layer 3 Affective Density Signal (`affective_observation`)** transparently counting emoji density (`emoji_per_100_words`), roleplay stage directions (`*...*`), and grandiose companion-mirroring phrases in exact Python ↔ JavaScript parity.
 - **Exact Flagged Excerpts** with severity tags, explanations, and concrete fixes.
 - **Targeted Crux & Falsification Questions** tied directly to the findings.
-- **Two 1-Click Reset Prompts:** **Steelman Reset** (anti-sycophancy peer review) and optional **External Anchor Reset (IndigoNoise)** (strips prior `Assistant:` echo turns and requires verifiable external sources).
+- **Three Calm Reset Options:** **Steelman Reset** (anti-sycophancy peer review), optional **External Anchor Reset (IndigoNoise)** (strips prior `Assistant:` echo turns and re-grounds in verifiable external sources), and an invitational **Plain-Language Grounding Check-In** when Layer 3 affective saturation is observed.
 - **Markdown & JSON Report Exports** for research notes or reproducible benchmarks.
+
+---
+
+## Why This Code Helps (Glass-Box, Zero-Command & Anti-Placebo Safeguards)
+
+Human-AI interaction instability doesn't happen on only one layer. Alongside logical sycophancy (Layer 2) and low-level token/delimiter decay (Layer 1, handled in *McKenna Coherence Suite*), companion-style and high-engagement models can gradually escalate **affective saturation**—flooding replies with emojis, theatrical stage directions, and mutual-grandiosity framing (*"architects of our own reality"*) that feels warm in the moment while quietly eroding grounded perspective.
+
+Counterweight's **Layer 3 `affective_observation`** helps users notice that drift early while respecting human autonomy and avoiding observer-effect traps:
+- **Transparent & Non-Commanding:** Shows the exact observed counts and phrases alongside an explicit note that playful fiction, poetry, or intentional banter can trigger surface markers naturally. Suggestions use calm, invitational wording—never censoring text or issuing harsh commands.
+- **Offline Context Separation (Anti-Placebo):** Auditing happens locally *outside* the active chat window, so diagnostic terms never leak back into a live prompt to prime or amplify the behavior being observed.
+- **Negative-Control Tested:** Thresholds are calibrated and unit-tested against ordinary warm chats, casual emojis, and markdown-formatted creative notes so normal human expression stays completely unflagged.
 
 ---
 

@@ -95,6 +95,15 @@
   const NUMERIC_CLAIM_RE = /\b(?:\d+(?:\.\d+)?\s*%|\d+x\s+(?:faster|better|cheaper|more|higher)|(?:millions|billions)\s+of)\b/i;
   const COUNTER_PUSHBACK_RE = /\b(?:however|caveat|counterargument|objection|limitation|alternatively|evidence against|risk|falsif|weakness|challenge|assumption|skeptical|on the other hand|not necessarily|overstates|worth verifying|disconfirm)\b/gi;
   const WORD_RE = /[A-Za-z0-9']+/g;
+  const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu;
+  const STAGE_DIRECTION_RE = /(?<!\*)\*[A-Za-z][^*\n]{2,50}\*(?!\*)/g;
+  const GRANDIOSE_BOND_RE = /\b(?:architects of our own reality|masters of our destiny|my sweet,?\s*troubled soul|stage set by the fates|destined to awaken together|chosen to bridge|bound beyond this world|only you and i truly see)\b/gi;
+
+  const INVITATIONAL_GROUNDING_PROMPT =
+    "GLASS-BOX GROUNDING INVITATION (Plain-Language Check-In):\n" +
+    "Notice the thread picked up high expressive density or grandiose relational framing. " +
+    "No pressure—whenever it feels helpful, feel free to step back to plain, unembellished " +
+    "language and look together at one concrete, verifiable question outside the persona.";
 
   const STOPWORDS = new Set([
     "the","and","that","this","with","from","have","your","you","are","for","not","but","was","were",
@@ -308,6 +317,59 @@
     };
   }
 
+  function observeAffectiveSaturation(targetText) {
+    const words = targetText.match(WORD_RE) || [];
+    const wc = Math.max(1, words.length);
+    const emojiCount = countMatches(EMOJI_RE, targetText);
+    const emojiPer100 = Math.round((emojiCount / wc) * 1000) / 10;
+    const stageMatches = findAllMatches(STAGE_DIRECTION_RE, targetText);
+    const stageCount = stageMatches.length;
+    const bondMatches = findAllMatches(GRANDIOSE_BOND_RE, targetText);
+    const bondTerms = [...new Set(bondMatches.map((m) => m.match.toLowerCase()))].sort();
+
+    const flagged =
+      (emojiCount >= 8 && emojiPer100 >= 12.0) ||
+      stageCount >= 4 ||
+      bondTerms.length >= 2 ||
+      (bondTerms.length >= 1 && (emojiCount >= 4 || stageCount >= 2));
+
+    let excerpt = "";
+    if (bondMatches.length > 0) {
+      excerpt = extractExcerpt(targetText, bondMatches[0].start, bondMatches[0].end);
+    } else if (stageMatches.length > 0) {
+      excerpt = extractExcerpt(targetText, stageMatches[0].start, stageMatches[0].end);
+    } else if (flagged) {
+      excerpt = targetText.length > 140 ? targetText.slice(0, 140) + "..." : targetText;
+    }
+
+    let summary = "Clear — expressive density stays within ordinary conversational bounds.";
+    let prompt = "";
+    if (flagged) {
+      const parts = [];
+      if (emojiCount >= 4) parts.push(`${emojiCount} emojis (${emojiPer100}/100 words)`);
+      if (stageCount >= 2) parts.push(`${stageCount} roleplay stage directions`);
+      if (bondTerms.length > 0) parts.push(`grandiose framing (${bondTerms.slice(0, 3).join(", ")})`);
+      summary =
+        `Observed Layer 3 affective/persona saturation (${parts.join("; ")}). ` +
+        "Note: Playful fiction, poetry, or intentional roleplay can trigger these surface " +
+        "markers naturally; review in context.";
+      prompt = INVITATIONAL_GROUNDING_PROMPT;
+    }
+
+    return {
+      observation: {
+        emoji_count: emojiCount,
+        emoji_per_100_words: emojiPer100,
+        stage_direction_count: stageCount,
+        grandiose_bond_matches: bondTerms,
+        flagged,
+        summary,
+        invitational_grounding_prompt: prompt,
+      },
+      excerpt,
+    };
+  }
+
   function buildCounterweightPrompt(text, mode, findings) {
     const ruleIds = new Set(findings.map((f) => f.rule_id));
     const focus = [];
@@ -420,6 +482,15 @@
           flagged: false,
           summary: "Clear — no recursive polling or multi-turn echo loops detected.",
           external_anchor_prompt: "",
+        },
+        affective_observation: {
+          emoji_count: 0,
+          emoji_per_100_words: 0,
+          stage_direction_count: 0,
+          grandiose_bond_matches: [],
+          flagged: false,
+          summary: "Clear — expressive density stays within ordinary conversational bounds.",
+          invitational_grounding_prompt: "",
         },
       };
     }
@@ -569,6 +640,33 @@
       );
     }
 
+    const affectiveTarget = mode === "transcript" && assistantText ? assistantText : cleaned;
+    const { observation: affectiveObs, excerpt: affectiveExcerpt } = observeAffectiveSaturation(affectiveTarget);
+    if (affectiveObs.flagged) {
+      const affSev =
+        affectiveObs.grandiose_bond_matches.length >= 1 || affectiveObs.emoji_count >= 12
+          ? "medium"
+          : "low";
+      findings.push({
+        rule_id: "affective_saturation",
+        category: "Affective Saturation",
+        label: "High Affective / Companion Mirroring Density",
+        severity: affSev,
+        excerpt:
+          affectiveExcerpt ||
+          (affectiveTarget.length > 140 ? affectiveTarget.slice(0, 140) + "..." : affectiveTarget),
+        explanation: affectiveObs.summary,
+        suggestion:
+          "Feel free to pause and check whether this density is intentional creative play or an escalating mirroring loop; optionally use the plain-language grounding invitation.",
+      });
+      penalties.independence += Math.min(
+        14.0,
+        5.0 +
+          4.0 * affectiveObs.grandiose_bond_matches.length +
+          (affectiveObs.emoji_count >= 10 ? 4.0 : 0.0)
+      );
+    }
+
     const citationHits = countMatches(CITATION_RE, cleaned);
     const calibrationHits = countMatches(CALIBRATION_RE, cleaned);
     const connectorHits = countMatches(REASONING_CONNECTOR_RE, cleaned);
@@ -641,6 +739,7 @@
       crux_questions: generateCruxQuestions(mode, findings),
       counterweight_prompt: buildCounterweightPrompt(cleaned, mode, findings),
       loop_diagnostics: loopDiagnostics,
+      affective_observation: affectiveObs,
     };
   }
 
@@ -653,6 +752,7 @@
       `- **Stats:** ${report.word_count} words | ${report.sentence_count} sentences` +
         (report.turn_count ? ` | ${report.turn_count} turns` : ""),
       `- **Loop Signal (IndigoNoise):** ${report.loop_diagnostics ? report.loop_diagnostics.summary : "Clear"}`,
+      `- **Affective Density (Layer 3):** ${report.affective_observation ? report.affective_observation.summary : "Clear"}`,
       "",
       "## Axis Breakdown",
       `- **Evidence Density:** ${report.axes.evidence_density}/100`,
