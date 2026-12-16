@@ -1,11 +1,16 @@
 # Counterweight
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24575503.svg)](https://doi.org/10.5281/zenodo.24575503)
+[![Concept Note DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25264325.svg)](https://doi.org/10.5281/zenodo.25264325)
+
 **Local-first, zero-telemetry epistemic rigor & AI anti-sycophancy audit engine.**
 
 - **Live Zero-Install Web App:** [zulandratronics.github.io/counterweight](https://zulandratronics.github.io/counterweight/) *(runs 100% offline in your browser — 0 network requests, 0 API keys required)*
-- **License:** MIT ([LICENSE](./LICENSE))
+- **License:** MIT ([LICENSE](./LICENSE)) · **Software Archive (Zenodo):** [10.5281/zenodo.24575503](https://doi.org/10.5281/zenodo.24575503)
 - **Companion Toolkit:** [McKenna Coherence Suite](https://zulandratronics.github.io/mckenna-coherence-suite/) ([GitHub](https://github.com/Zulandratronics/mckenna-coherence-suite)) *(LLM control-token boundary degradation scanner, Coherence Corridor telemetry, IndigoNoise $1/f$ masking & offline 45 Hz grounding suite)*
 - **Companion Book:** [*IndigoNoise: Alcheorithmic Psychology, Epistemic Safety, and Calm Human-AI Design*](https://www.amazon.com/dp/B0GZ6TQHWB)
+- **Concept Note & Architectural Brief:** [Cognitive Stewardship in Human–AI Interaction: Offline Anti-Placebo Auditing, Tri-Layer Conversational Drift, and Calibrated Anti-Sycophancy](./docs/concept-note-cognitive-stewardship.md) · **Zenodo DOI:** [10.5281/zenodo.25264325](https://doi.org/10.5281/zenodo.25264325) · [PDF](./docs/concept-note-cognitive-stewardship.pdf)
 
 ---
 

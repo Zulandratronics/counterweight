@@ -11,15 +11,30 @@ url: "https://zulandratronics.github.io/counterweight/"
 abstract: >-
   An MIT-licensed, zero-dependency, local-first epistemic audit and AI anti-sycophancy
   toolkit combining a transparent deterministic rubric (browser + Python stdlib CLI),
-  transcript echo-mirroring detection, tailored steelman/falsification reset prompts,
-  and optional local Ollama or bring-your-own-key deep adversarial audits.
+  multi-turn echo-loop and Layer 3 affective-saturation diagnostics with offline
+  anti-placebo isolation, tailored calm reset prompts, and optional local Ollama or
+  bring-your-own-key deep adversarial audits.
 keywords:
   - ai-safety
   - anti-sycophancy
+  - cognitive-stewardship
   - epistemic-audit
-  - steelman
+  - human-ai-interaction
   - local-first
+  - offline-auditing
+  - steelman
   - zero-telemetry
 license: MIT
-version: "1.0.0"
-date-released: "2026-11-23"
+version: "1.1.0"
+date-released: "2026-12-15"
+doi: "10.5281/zenodo.24575503"
+references:
+  - type: article
+    title: "Cognitive Stewardship in Human–AI Interaction: Offline Anti-Placebo Auditing, Tri-Layer Conversational Drift, and Calibrated Anti-Sycophancy"
+    authors:
+      - family-names: "Dockery"
+        given-names: "Kenneth L."
+        alias: "ZEUX"
+    year: 2026
+    doi: "10.5281/zenodo.25264325"
+    url: "https://doi.org/10.5281/zenodo.25264325"
