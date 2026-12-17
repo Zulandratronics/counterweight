@@ -141,5 +141,6 @@ counterweight/
 
 - **Zero Telemetry:** No analytics, no cookies, no third-party scripts, no server-side logging.
 - **MIT Forever:** Core audit logic, prompts, and benchmarks stay open-source and free without paywalled safety gates.
+- **Support Independent Open-Source Work:** [Ko-fi (borednotbored)](https://ko-fi.com/borednotbored) — optional, zero-pressure support that helps fund open benchmarks and independent releases.
 
 *Originally evolved from `Contrarian-Engine` (v0 prototype) into **Counterweight v1.1.0 (IndigoNoise)**.*
