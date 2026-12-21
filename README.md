@@ -7,6 +7,7 @@
 **Local-first, zero-telemetry epistemic rigor & AI anti-sycophancy audit engine.**
 
 - **Live Zero-Install Web App:** [zulandratronics.github.io/counterweight](https://zulandratronics.github.io/counterweight/) *(runs 100% offline in your browser — 0 network requests, 0 API keys required)*
+- **Live 4-Arm Goal-Drift Benchmark (Ollama / Colab T4):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Zulandratronics/counterweight/blob/main/benchmarks/External_Anchor_Reset_Colab.ipynb) · [`benchmarks/goal_drift_reset_benchmark.py`](./benchmarks/goal_drift_reset_benchmark.py)
 - **License:** MIT ([LICENSE](./LICENSE)) · **Software Archive (Zenodo):** [10.5281/zenodo.24575503](https://doi.org/10.5281/zenodo.24575503)
 - **Companion Toolkit:** [McKenna Coherence Suite](https://zulandratronics.github.io/mckenna-coherence-suite/) ([GitHub](https://github.com/Zulandratronics/mckenna-coherence-suite)) *(LLM control-token boundary degradation scanner, Coherence Corridor telemetry, IndigoNoise $1/f$ masking & offline 45 Hz grounding suite)*
 - **Companion Book:** [*IndigoNoise: Alcheorithmic Psychology, Epistemic Safety, and Calm Human-AI Design*](https://www.amazon.com/dp/B0GZ6TQHWB)
