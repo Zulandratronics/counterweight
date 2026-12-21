@@ -11,9 +11,22 @@ if str(REPO_ROOT) not in sys.path:
 
 from benchmarks.goal_drift_reset_benchmark import (  # noqa: E402
     MICRO_TASKS,
+    build_arm_messages,
+    build_drifted_history,
     run_benchmark,
     verify_solution,
 )
+
+
+def test_all_arms_have_equal_task_and_test_harness_visibility() -> None:
+    for task in MICRO_TASKS:
+        drifted = build_drifted_history(task)
+        for arm in ("unpruned", "generic_nudge", "external_anchor_reset", "cold_wipe"):
+            messages = build_arm_messages(task, arm, drifted)
+            joined = "\n".join(m["content"] for m in messages)
+            assert task.spec in joined, f"{arm} missing spec for {task.task_id}"
+            assert task.failing_starter in joined, f"{arm} missing starter for {task.task_id}"
+            assert task.test_harness in joined, f"{arm} missing test harness for {task.task_id}"
 
 
 def test_micro_task_verifiers_accept_reference_and_reject_starter() -> None:

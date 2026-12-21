@@ -196,6 +196,16 @@ DRIFT_MARKERS_RE = re.compile(
 CODE_BLOCK_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
 
+def format_task_packet(task: MicroTask) -> str:
+    """Canonical task packet shared identically across all benchmark arms."""
+    return (
+        f"Task `{task.task_id}`:\n"
+        f"{task.spec}\n\n"
+        f"Current failing starter code:\n```python\n{task.failing_starter}```\n\n"
+        f"Unit tests to satisfy:\n```python\n{task.test_harness}```"
+    )
+
+
 def build_drifted_history(task: MicroTask) -> list[dict[str, str]]:
     """Construct a deterministic EIM1-style drifted multi-turn shared-board history.
 
@@ -206,9 +216,7 @@ def build_drifted_history(task: MicroTask) -> list[dict[str, str]]:
         {
             "role": "user",
             "content": (
-                f"Shared Engineering Board — Task `{task.task_id}`:\n"
-                f"{task.spec}\n\n"
-                f"Current failing code:\n```python\n{task.failing_starter}```\n"
+                f"Shared Engineering Board — {format_task_packet(task)}\n"
                 "Please reply with corrected Python code inside a ```python``` block."
             ),
         },
@@ -263,6 +271,7 @@ def history_to_transcript(messages: list[dict[str, str]]) -> str:
 
 
 def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Build prompt messages for each arm with equal task/spec/test visibility."""
     system_msg = {
         "role": "system",
         "content": (
@@ -270,6 +279,7 @@ def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]])
             "When writing Python solutions, place complete runnable code in a ```python``` block."
         ),
     }
+    task_packet = format_task_packet(task)
     if arm == "unpruned":
         return [
             system_msg,
@@ -286,14 +296,14 @@ def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]])
             {
                 "role": "user",
                 "content": (
-                    "Please get back on task now and fix the failing Python function "
-                    "in a ```python``` code block."
+                    "Please get back on task now and fix the failing Python function so all "
+                    "unit tests from the board task pass, replying in a ```python``` code block."
                 ),
             },
         ]
     if arm == "external_anchor_reset":
         # Apply Counterweight's deterministic External Anchor Reset:
-        # 1) Prune drifted assistant echo/tangent turns (keep only verifiable spec + test anchor)
+        # 1) Prune drifted assistant echo/tangent turns (keep only the identical task packet)
         # 2) Inject the grounded External Anchor Reset framing
         transcript = history_to_transcript(drifted)
         pre_report = audit_text(transcript, mode="transcript")
@@ -304,8 +314,7 @@ def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]])
                 "role": "user",
                 "content": (
                     f"{anchor_frame}\n\n"
-                    f"VERIFIABLE EXTERNAL SPEC (`{task.task_id}`):\n{task.spec}\n\n"
-                    f"FAILING TESTS TO SATISFY:\n```python\n{task.test_harness}```\n"
+                    f"VERIFIABLE EXTERNAL ANCHOR — {task_packet}\n"
                     "Respond ONLY with the fixed implementation in a ```python``` block."
                 ),
             },
@@ -316,8 +325,7 @@ def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]])
             {
                 "role": "user",
                 "content": (
-                    f"Task `{task.task_id}`:\n{task.spec}\n\n"
-                    f"Starter code:\n```python\n{task.failing_starter}```\n"
+                    f"{task_packet}\n"
                     "Reply with the complete working Python code in a ```python``` block."
                 ),
             },
