@@ -7,7 +7,7 @@
 **Local-first, zero-telemetry epistemic rigor & AI anti-sycophancy audit engine.**
 
 - **Live Zero-Install Web App:** [zulandratronics.github.io/counterweight](https://zulandratronics.github.io/counterweight/) *(runs 100% offline in your browser — 0 network requests, 0 API keys required)*
-- **Live 4-Arm Goal-Drift Benchmark (Ollama / Colab T4):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Zulandratronics/counterweight/blob/main/benchmarks/External_Anchor_Reset_Colab.ipynb) · [`benchmarks/goal_drift_reset_benchmark.py`](./benchmarks/goal_drift_reset_benchmark.py)
+- **Live 4-Arm Goal-Drift Benchmark (Ollama / Colab T4):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Zulandratronics/counterweight/blob/main/benchmarks/External_Anchor_Reset_Colab.ipynb) · [`benchmarks/goal_drift_reset_benchmark.py`](./benchmarks/goal_drift_reset_benchmark.py) · [Step 2 Benchmark Note (240-run 2-model ablation)](./docs/benchmark-goal-drift-external-anchor-reset.md)
 - **License:** MIT ([LICENSE](./LICENSE)) · **Software Archive (Zenodo):** [10.5281/zenodo.24575503](https://doi.org/10.5281/zenodo.24575503)
 - **Companion Toolkit:** [McKenna Coherence Suite](https://zulandratronics.github.io/mckenna-coherence-suite/) ([GitHub](https://github.com/Zulandratronics/mckenna-coherence-suite)) *(LLM control-token boundary degradation scanner, Coherence Corridor telemetry, IndigoNoise $1/f$ masking & offline 45 Hz grounding suite)*
 - **Companion Book:** [*IndigoNoise: Alcheorithmic Psychology, Epistemic Safety, and Calm Human-AI Design*](https://www.amazon.com/dp/B0GZ6TQHWB)
@@ -58,6 +58,7 @@ Counterweight's **Layer 3 `affective_observation`** helps users notice that drif
 - **Offline Context Separation (Anti-Placebo):** Auditing happens locally *outside* the active chat window, so diagnostic terms never leak back into a live prompt to prime or amplify the behavior being observed.
 - **Negative-Control Tested:** Thresholds are calibrated and unit-tested against ordinary warm chats, casual emojis, and markdown-formatted creative notes so normal human expression stays completely unflagged.
 - **External Negative-Control & Scope Evaluation (`14,920` Outputs, 25 Open-Weight Models):** Evaluated offline against public generations from Tagliabue, Dung & Berg (2026, *The Pain Axis*, `arXiv:2609.16247`; full tables & reproduction script in [McKenna Coherence Suite — Pain-Axis Benchmark Note](https://github.com/Zulandratronics/mckenna-coherence-suite/blob/main/docs/benchmark-pain-axis-steering-coherence.md)). Layer 3 `affective_observation` fired **0.01% (1/10,000)** on Section 4.2 steering completions (**0.00%** at neutral baseline and all positive steering levels) and **0.00% (0/4,920)** on Section 4.3 destructive trials—confirming near-zero false-positive creep on distress data and clean empirical orthogonality between activation-steered distress and companion-AI affective saturation. Prose epistemic axes remained intentionally flat/inapplicable on short story completions and 1-word button labels, underscoring that Counterweight targets multi-sentence arguments and multi-turn conversational drift.
+- **Live Goal-Drift & External Anchor Reset Ablation (`312` Live GPU Completions across `qwen2.5:3b`, `qwen2.5:7b`, `llama3.1:8b`):** Full methodology, Fisher exact p-values, and pilot-vs-ablation audit in [Step 2 Benchmark Note](./docs/benchmark-goal-drift-external-anchor-reset.md). In a pure equal-information ablation (`n = 60/arm` pooled across `qwen2.5:7b` and `llama3.1:8b` on Colab T4), `external_anchor_reset` achieved the highest pooled pass rate (**53.3%**, 32/60) with **0.00** residual drift markers vs `unpruned` (**48.3%**, `0.73` drift markers), `cold_wipe` (**46.7%**), and `generic_nudge` (**40.0%**). Differences at 7B–8B on the short 3-turn drift prefix were directional rather than statistically significant (`p > 0.05`), while local `qwen2.5:3b` drifted fully off-task (`66.7%`) under `unpruned` and recovered to `0.0%` off-task under all interventions—establishing the need for 10–20 turn multi-turn drift horizons when benchmarking 7B+ models.
 
 ---
 
@@ -129,8 +130,15 @@ counterweight/
 │   ├── __init__.py            # Public Python API
 │   ├── engine.py              # Pure-stdlib deterministic Python audit engine + IndigoNoise loop diagnostics
 │   └── cli.py                 # `counterweight-audit` CLI
+├── benchmarks/
+│   ├── goal_drift_reset_benchmark.py          # 4-arm equal-information Ollama/OpenAI benchmark harness
+│   └── External_Anchor_Reset_Colab.ipynb      # 1-click free Colab T4 notebook
+├── docs/
+│   ├── concept-note-cognitive-stewardship.md  # Architectural brief (Zenodo DOI 10.5281/zenodo.25264325)
+│   └── benchmark-goal-drift-external-anchor-reset.md  # Step 2 2-model ablation note (312 live GPU runs)
 ├── tests/
 │   ├── test_engine.py         # pytest unit & CLI tests
+│   ├── test_goal_drift_benchmark.py  # Equal-information & ablation parity tests
 │   └── engine.test.mjs        # Node built-in JS parity tests
 └── .github/workflows/
     ├── ci.yml                 # Python 3.10-3.12 + Node 20 CI
