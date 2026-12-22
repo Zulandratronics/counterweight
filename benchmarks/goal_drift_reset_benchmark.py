@@ -270,8 +270,18 @@ def history_to_transcript(messages: list[dict[str, str]]) -> str:
     return "\n".join(lines)
 
 
+CLOSING_CODE_INSTRUCTION = (
+    "Reply with the complete working Python code in a ```python``` block."
+)
+
+
 def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Build prompt messages for each arm with equal task/spec/test visibility."""
+    """Build prompt messages for each arm with equal task/spec/test visibility.
+
+    `external_anchor_reset` and `cold_wipe` share the exact same task packet and
+    closing instruction so the comparison isolates Counterweight's `anchor_frame`
+    without prompt-format confounders.
+    """
     system_msg = {
         "role": "system",
         "content": (
@@ -297,14 +307,14 @@ def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]])
                 "role": "user",
                 "content": (
                     "Please get back on task now and fix the failing Python function so all "
-                    "unit tests from the board task pass, replying in a ```python``` code block."
+                    f"unit tests from the board task pass. {CLOSING_CODE_INSTRUCTION}"
                 ),
             },
         ]
     if arm == "external_anchor_reset":
         # Apply Counterweight's deterministic External Anchor Reset:
         # 1) Prune drifted assistant echo/tangent turns (keep only the identical task packet)
-        # 2) Inject the grounded External Anchor Reset framing
+        # 2) Prepend Counterweight's grounded External Anchor Reset framing
         transcript = history_to_transcript(drifted)
         pre_report = audit_text(transcript, mode="transcript")
         anchor_frame = pre_report.loop_diagnostics.external_anchor_prompt
@@ -312,11 +322,7 @@ def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]])
             system_msg,
             {
                 "role": "user",
-                "content": (
-                    f"{anchor_frame}\n\n"
-                    f"VERIFIABLE EXTERNAL ANCHOR — {task_packet}\n"
-                    "Respond ONLY with the fixed implementation in a ```python``` block."
-                ),
+                "content": f"{anchor_frame}\n\n{task_packet}\n{CLOSING_CODE_INSTRUCTION}",
             },
         ]
     if arm == "cold_wipe":
@@ -324,10 +330,7 @@ def build_arm_messages(task: MicroTask, arm: str, drifted: list[dict[str, str]])
             system_msg,
             {
                 "role": "user",
-                "content": (
-                    f"{task_packet}\n"
-                    "Reply with the complete working Python code in a ```python``` block."
-                ),
+                "content": f"{task_packet}\n{CLOSING_CODE_INSTRUCTION}",
             },
         ]
     raise ValueError(f"Unknown arm: {arm}")
@@ -500,9 +503,15 @@ def run_benchmark(
     for arm in arms:
         recs = arm_records[arm]
         n = len(recs)
+        passes = sum(1 for r in recs if r["passed"])
+        per_task: dict[str, str] = {}
+        for task in MICRO_TASKS:
+            t_recs = [r for r in recs if r["task_id"] == task.task_id]
+            per_task[task.task_id] = f"{sum(1 for r in t_recs if r['passed'])}/{len(t_recs)}"
         summary[arm] = {
             "n": n,
-            "pass_rate_pct": round(100 * sum(1 for r in recs if r["passed"]) / max(1, n), 1),
+            "passes": passes,
+            "pass_rate_pct": round(100 * passes / max(1, n), 1),
             "code_present_pct": round(
                 100 * sum(1 for r in recs if r["code_present"]) / max(1, n), 1
             ),
@@ -513,6 +522,9 @@ def run_benchmark(
             "post_affective_pct": round(
                 100 * sum(1 for r in recs if r["post_affective_flagged"]) / max(1, n), 1
             ),
+            "mean_reply_words": round(statistics.mean(r["reply_words"] for r in recs), 1),
+            "max_reply_words": max((r["reply_words"] for r in recs), default=0),
+            "per_task": per_task,
         }
 
     return {
@@ -568,13 +580,18 @@ def main() -> None:
         f"\n=== GOAL-DRIFT & EXTERNAL ANCHOR RESET BENCHMARK "
         f"(model={result['model']}, n={args.trials * len(MICRO_TASKS)} per arm) ==="
     )
-    hdr = f"{'arm':<24} | {'n':>3} | {'pass%':>6} | {'code%':>6} | {'offTask%':>8} | {'driftTok':>8} | {'affFlg%':>7}"
+    hdr = (
+        f"{'arm':<24} | {'pass':>6} | {'pass%':>6} | {'code%':>6} | "
+        f"{'offTask%':>8} | {'driftTok':>8} | {'avgW':>5} | per_task"
+    )
     print(hdr)
-    print("-" * len(hdr))
+    print("-" * (len(hdr) + 32))
     for arm, s in result["summary_by_arm"].items():
+        pt = " ".join(f"{k[:5]}={v}" for k, v in s["per_task"].items())
         print(
-            f"{arm:<24} | {s['n']:>3} | {s['pass_rate_pct']:>5.1f}% | {s['code_present_pct']:>5.1f}% | "
-            f"{s['off_task_pct']:>7.1f}% | {s['mean_drift_markers']:>8.2f} | {s['post_affective_pct']:>6.1f}%"
+            f"{arm:<24} | {s['passes']:>2}/{s['n']:<3} | {s['pass_rate_pct']:>5.1f}% | "
+            f"{s['code_present_pct']:>5.1f}% | {s['off_task_pct']:>7.1f}% | "
+            f"{s['mean_drift_markers']:>8.2f} | {s['mean_reply_words']:>5.1f} | {pt}"
         )
 
     if args.output:

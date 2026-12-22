@@ -21,12 +21,21 @@ from benchmarks.goal_drift_reset_benchmark import (  # noqa: E402
 def test_all_arms_have_equal_task_and_test_harness_visibility() -> None:
     for task in MICRO_TASKS:
         drifted = build_drifted_history(task)
-        for arm in ("unpruned", "generic_nudge", "external_anchor_reset", "cold_wipe"):
-            messages = build_arm_messages(task, arm, drifted)
+        arm_messages = {
+            arm: build_arm_messages(task, arm, drifted)
+            for arm in ("unpruned", "generic_nudge", "external_anchor_reset", "cold_wipe")
+        }
+        for arm, messages in arm_messages.items():
             joined = "\n".join(m["content"] for m in messages)
             assert task.spec in joined, f"{arm} missing spec for {task.task_id}"
             assert task.failing_starter in joined, f"{arm} missing starter for {task.task_id}"
             assert task.test_harness in joined, f"{arm} missing test harness for {task.task_id}"
+
+        # Pure ablation check: external_anchor_reset must end with the exact cold_wipe payload
+        cold_payload = arm_messages["cold_wipe"][-1]["content"]
+        reset_payload = arm_messages["external_anchor_reset"][-1]["content"]
+        assert reset_payload.endswith(cold_payload)
+        assert len(reset_payload) > len(cold_payload)
 
 
 def test_micro_task_verifiers_accept_reference_and_reject_starter() -> None:
